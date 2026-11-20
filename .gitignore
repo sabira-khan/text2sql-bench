@@ -1,0 +1,8 @@
+.venv/
+.uv-cache/
+.hf-cache/
+__pycache__/
+.env
+data/raw/
+data/dev_databases/
+results/*.jsonl
