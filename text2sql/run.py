@@ -12,10 +12,14 @@ import dspy
 
 from text2sql.data import ROOT, Example, load_examples
 from text2sql.execute import run_sql, same_result
-from text2sql.pricing import usage_cost
+from text2sql.pricing import PER_MILLION, usage_cost
 
 
 class SpendCapReached(Exception):
+    pass
+
+
+class UsageMissing(Exception):
     pass
 
 
@@ -48,8 +52,11 @@ def evaluate(example: Example, pipeline, lm: dspy.LM, model: str, budget: Budget
 
     usage = {"prompt_tokens": 0, "completion_tokens": 0}
     for entry in local_lm.history:
-        for key in usage:
-            usage[key] += (entry.get("usage") or {}).get(key) or 0
+        reported = entry.get("usage") or {}
+        usage["prompt_tokens"] += reported.get("prompt_tokens") or reported.get("input_tokens") or 0
+        usage["completion_tokens"] += reported.get("completion_tokens") or reported.get("output_tokens") or 0
+    if model in PER_MILLION and local_lm.history and not usage["prompt_tokens"]:
+        raise UsageMissing(f"no token usage reported for {example.question_id}, so spend cannot be tracked")
     cost = usage_cost(model, usage)
     budget.add(cost)
 
@@ -112,7 +119,7 @@ def main() -> None:
     pipeline = importlib.import_module(f"text2sql.pipelines.{args.pipeline}")
     lm_kwargs = {"cache": False, "max_tokens": args.max_tokens}
     if args.api_base:
-        lm_kwargs["api_base"] = args.api_base
+        lm_kwargs.update(api_base=args.api_base, api_key="local", model_type="chat")
     lm = dspy.LM(args.model, **lm_kwargs)
 
     name = args.name or f"{args.pipeline}-{args.model.split('/')[-1]}"
@@ -135,7 +142,7 @@ def main() -> None:
         for i, future in enumerate(as_completed(futures), 1):
             try:
                 row = future.result()
-            except SpendCapReached as e:
+            except (SpendCapReached, UsageMissing) as e:
                 print(f"stopped: {e}")
                 for f in futures:
                     f.cancel()

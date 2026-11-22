@@ -1,0 +1,32 @@
+{
+  "name": "baseline-claude-haiku-5-5",
+  "pipeline": "baseline",
+  "model": "anthropic/claude-haiku-5-5",
+  "questions": 500,
+  "execution_accuracy": 60.6,
+  "by_difficulty": {
+    "challenging": {
+      "n": 460,
+      "ex": 60.0
+    },
+    "moderate": {
+      "n": 32,
+      "ex": 65.62
+    },
+    "simple": {
+      "n": 8,
+      "ex": 75.0
+    }
+  },
+  "invalid_sql": 1,
+  "timeouts": 2,
+  "gold_errors": 0,
+  "latency_p50": 4.67,
+  "latency_p95": 8.51,
+  "total_cost": 0.4715,
+  "cost_per_question": 0.000943,
+  "tokens": {
+    "prompt_tokens": 1911878,
+    "completion_tokens": 560591
+  }
+}
