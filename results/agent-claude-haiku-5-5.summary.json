@@ -1,0 +1,32 @@
+{
+  "name": "agent-claude-haiku-5-5",
+  "pipeline": "agent",
+  "model": "anthropic/claude-haiku-5-5",
+  "questions": 500,
+  "execution_accuracy": 73.8,
+  "by_difficulty": {
+    "challenging": {
+      "n": 460,
+      "ex": 73.7
+    },
+    "moderate": {
+      "n": 32,
+      "ex": 78.12
+    },
+    "simple": {
+      "n": 8,
+      "ex": 62.5
+    }
+  },
+  "invalid_sql": 0,
+  "timeouts": 0,
+  "gold_errors": 0,
+  "latency_p50": 9.27,
+  "latency_p95": 21.59,
+  "total_cost": 1.1715,
+  "cost_per_question": 0.002343,
+  "tokens": {
+    "prompt_tokens": 8269176,
+    "completion_tokens": 689113
+  }
+}
