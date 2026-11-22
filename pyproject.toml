@@ -4,13 +4,14 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "dspy>=3.5.0",
-    "mlx-lm>=0.32.2",
-    "pandas>=3.1.1",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+]
+local = [
+    "mlx-lm>=0.32.2",
 ]
 
 [tool.pytest.ini_options]
