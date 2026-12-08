@@ -9,11 +9,16 @@ The first result: giving Claude Haiku 5.5 a read-only database tool raises execu
 | Pipeline | Execution accuracy | Invalid SQL / timeouts | Cost (500 questions) | Median latency |
 |---|---|---|---|---|
 | `baseline`: the official fixed prompt, one call | 60.6% | 1 / 2 | $0.47 | 4.7 s |
-| `agent`: DSPy ReAct with a `run_query` tool | **73.8%** | 0 / 0 | $1.17 | 9.3 s |
+| `agent`: DSPy ReAct with a `run_query` tool | 73.8% | 0 / 0 | $1.17 | 9.3 s |
+| `graph`: LangGraph plan, probe, write, run, review | **75.2%** | 0 / 0 | $1.43 | 12.2 s |
 
-Model: `claude-haiku-5-5` for both. The published BIRD Mini-Dev baseline for Haiku 5.5 is 59.6%, so the baseline here reproduces it to within one point.
+Model: `claude-haiku-5-5` for all three. The published BIRD Mini-Dev baseline for Haiku 5.5 is 59.6%, so the baseline here reproduces it to within one point.
 
 Compared question by question, the agent fixes 104 questions the baseline gets wrong and breaks 38 it gets right. An exact McNemar test on those pairs gives p = 2.8e-8.
+
+The graph pipeline scores 1.4 points above the agent, but that gap is not significant: it fixes 46 questions the agent gets wrong and breaks 39 it gets right (p = 0.52). Against the baseline it fixes 106 and breaks 33 (p = 4.0e-10). It costs about 22% more than the agent, because the plan step and the probe results add tokens to every question.
+
+Run `uv run python -m text2sql.compare agent-claude-haiku-5-5 graph-claude-haiku-5-5` to repeat any of these comparisons.
 
 Summaries for each run are in [`results/`](results/).
 
@@ -35,7 +40,7 @@ Example (question 6): the question asks for schools serving kindergarten to 9th 
 4. **run**: the query runs read-only.
 5. **review**: the model sees the result or the error and either accepts the query or returns a corrected one, which runs again. At most 2 revisions.
 
-So every question costs 3 to 4 model calls, and each step can be measured on its own.
+Most questions take 3 model calls (427 of 500) and the rest take 4 or 5. Because each step is recorded, it can be measured on its own. The review step revised 47 queries. Compared with the query first written, those revisions fixed 12 answers and broke 8, so most of the gain over the baseline comes from probing values before writing, the same thing the agent does with its tool.
 
 ## How it is measured
 
@@ -74,6 +79,7 @@ text2sql/
   data.py          loads questions, gold SQL and the official prompts
   execute.py       read-only execution with timeout, result comparison, SQL extraction
   run.py           CLI: runs a pipeline, tracks cost, writes results/<name>.jsonl and .summary.json
+  compare.py       exact McNemar test between two runs, question by question
   pricing.py       per-token prices
   pipelines/
     baseline.py    one call with the official prompt
