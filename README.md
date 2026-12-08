@@ -25,6 +25,18 @@ The agent gets the same official prompt, plus one tool. `run_query` runs read-on
 
 Example (question 6): the question asks for schools serving kindergarten to 9th grade in Los Angeles. The baseline filters on `Low Grade = 'K' AND High Grade = '9'` and gets no rows. The agent queries the grade columns, finds the stored value `GSserved = 'K-9'`, and filters on that. It still gets this question wrong, because it returns the stored percentage column, which holds fractions, while the hint asks for counts divided by enrollment times 100. That is the kind of error the next stage targets.
 
+## The graph pipeline
+
+`graph` runs the same official prompt through a fixed [LangGraph](https://github.com/langchain-ai/langgraph) workflow instead of letting the model choose its own tool calls:
+
+1. **plan**: the model names the tables and columns it needs and writes up to 5 probe queries that check how values are stored.
+2. **probe**: the probes run read-only, with no model call, and their first 20 rows are kept.
+3. **write**: the model writes the query with the probe results in front of it.
+4. **run**: the query runs read-only.
+5. **review**: the model sees the result or the error and either accepts the query or returns a corrected one, which runs again. At most 2 revisions.
+
+So every question costs 3 to 4 model calls, and each step can be measured on its own.
+
 ## How it is measured
 
 - **Data**: BIRD Mini-Dev 1024 release, SQLite, question IDs 0 to 499, using the official fixed prompts from `baseline_inference/`.
@@ -50,6 +62,7 @@ uv run pytest
 echo "ANTHROPIC_API_KEY=..." > .env    # gitignored
 uv run --env-file .env python -m text2sql.run --pipeline baseline
 uv run --env-file .env python -m text2sql.run --pipeline agent
+uv run --env-file .env python -m text2sql.run --pipeline graph
 ```
 
 Useful flags: `--limit 10` for a quick check, `--workers 8` for parallel requests, `--spend-cap 2` to set a dollar limit, and `--model` for any model [DSPy](https://dspy.ai) supports. To run a local model through an OpenAI-compatible server, install the optional group with `uv sync --group local` and pass `--api-base`.
@@ -65,6 +78,7 @@ text2sql/
   pipelines/
     baseline.py    one call with the official prompt
     agent.py       DSPy ReAct agent with the run_query tool
+    graph.py       LangGraph pipeline: plan, probe, write, run, review and revise
 ```
 
 ## Next
